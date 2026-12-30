@@ -38,6 +38,9 @@ int enter_raw_mode(void)
 
 int main(int argc, char *argv[])
 {
+    (void)argc;
+    (void)argv;
+
     if (enter_raw_mode() == -1)
     {
         fprintf(stderr, "Failed to get original terminal attributes\n");
