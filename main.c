@@ -10,12 +10,12 @@ void exit_raw_mode(void)
     tcsetattr(STDIN_FILENO, TCSANOW, &original_termios);
 }
 
-void enter_raw_mode(void)
+int enter_raw_mode(void)
 {
     if (tcgetattr(STDIN_FILENO, &original_termios) == -1)
     {
         fprintf(stderr, "Failed to get original termios struct\n");
-        exit(EXIT_FAILURE);
+        return -1;
     }
 
     struct termios temp = original_termios;
@@ -30,14 +30,21 @@ void enter_raw_mode(void)
     if (tcsetattr(STDIN_FILENO, TCSANOW, &temp) == -1)
     {
         fprintf(stderr, "Failed to enter raw mode\r\n");
-        exit(EXIT_FAILURE);
+        return -1;
     }
+
+    return 0;
 }
 
 int main(int argc, char *argv[])
 {
+    if (enter_raw_mode() == -1)
+    {
+        fprintf(stderr, "Failed to get original terminal attributes\n");
+        return 1;
+    }
+
     atexit(exit_raw_mode);
-    enter_raw_mode();
 
     while (1)
     {
