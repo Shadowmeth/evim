@@ -3,22 +3,22 @@
 #include <termios.h>
 #include <unistd.h>
 
-typedef struct {
-    struct termios original;
-} context_t;
-
-static struct termios *original_termios = NULL;
+static struct termios original_termios;
 
 void exit_raw_mode(void)
 {
-    tcsetattr(STDIN_FILENO, TCSANOW, original_termios);
+    tcsetattr(STDIN_FILENO, TCSANOW, &original_termios);
 }
 
-void enter_raw_mode(context_t *ctx)
+void enter_raw_mode(void)
 {
-    tcgetattr(STDIN_FILENO, &ctx->original);
+    if (tcgetattr(STDIN_FILENO, &original_termios) == -1)
+    {
+        fprintf(stderr, "Failed to get original termios struct\n");
+        exit(EXIT_FAILURE);
+    }
 
-    struct termios temp = ctx->original;
+    struct termios temp = original_termios;
     temp.c_iflag &= ~IXON;
     temp.c_iflag &= ~INLCR;
     temp.c_lflag &= ~ICANON;
@@ -36,17 +36,8 @@ void enter_raw_mode(context_t *ctx)
 
 int main(int argc, char *argv[])
 {
-    context_t context = {0};
-    if (tcgetattr(STDIN_FILENO, &context.original) == -1)
-    {
-        fprintf(stderr, "Failed to get original termios struct\n");
-        exit(EXIT_FAILURE);
-    }
-
-    original_termios = &context.original;
     atexit(exit_raw_mode);
-
-    enter_raw_mode(&context);
+    enter_raw_mode();
 
     while (1)
     {
